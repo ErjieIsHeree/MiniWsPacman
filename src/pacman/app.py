@@ -3,7 +3,7 @@ import time
 from typing import Any
 
 from mlx import Mlx
-from pacman.maze_loader import load_maze
+from pacman.game import Game
 from pacman.renderer import YELLOW, Renderer
 
 TILE = 32
@@ -18,27 +18,23 @@ class App:
     """Owns the window, the renderer and the main loop"""
     def __init__(self) -> None:
         """Load the first maze and open the window"""
-        self.grid = load_maze(15, 15, 42)  # TODO: read size and seed from config
+        self.game = Game()
         self.m = Mlx()
         self.mlx_ptr = self.m.mlx_init()
         if not self.mlx_ptr:
             raise RuntimeError("cannot connect to the display")
 
-        width = self.grid.width * TILE
-        height = self.grid.height * TILE
+        width = self.game.grid.width * TILE
+        height = self.game.grid.height * TILE
         self.win = self.m.mlx_new_window(self.mlx_ptr, width, height,
                                          "Pac-Man")
         if not self.win:
             self.m.mlx_release(self.mlx_ptr)
             raise RuntimeError("cannot open the window")
         self.renderer = Renderer(self.m, self.mlx_ptr, self.win, TILE)
-        pacgums: set[tuple[int, int]] = set()
-        for y in range(self.grid.height):
-            for x in range(self.grid.width):
-                if not self.grid.is_blocked(x, y):
-                    pacgums.add((x, y))
-
-        self.renderer.build_background(self.grid, pacgums, set())
+        self.renderer.build_background(self.game.grid,
+                                       self.game.pacgums,
+                                       self.game.super_pacgums)
         self.pacman_img = self.renderer.make_rect(TILE - 8, TILE - 8, YELLOW)
         self.last = time.monotonic()
 
@@ -58,7 +54,8 @@ class App:
         self.last = now   # Remember this frame's time for the next frame
 
         self.renderer.draw_background()  # Draw the maze and pacgums; this also covers the previous frame
-        self.renderer.draw_sprite(self.pacman_img, 7, 7)    # TODO: NEED TO CHANGE AFTER
+        x, y = self.game.spawn
+        self.renderer.draw_sprite(self.pacman_img, x, y)    # TODO: NEED TO CHANGE AFTER
         self.renderer.draw_text(10, 20, f"FPS: {1 / dt:.0f}" if dt else "")  # Show frames per second (skip if dt is 0 to avoid dividing by 0)
 
         spent = time.monotonic() - now    # Time spent on this frame so far
