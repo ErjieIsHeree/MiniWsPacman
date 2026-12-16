@@ -3,6 +3,7 @@ import random
 
 from pacman.maze_loader import load_maze
 from pacman.pacgum import Pos, place_pacgums, remove_pacgum
+from pacman.pacman import Pacman
 
 POWER_PLAYER_SPEED = 1.25   # Pac-Man moves 25% faster
 POWER_GHOST_SPEED = 0.5     # ghosts move at half speed
@@ -15,6 +16,7 @@ class Game:
                  points_per_pacgum: int = 10,
                  points_per_super_pacgum: int = 50,
                  power_duration: float = 7.0,
+                 pacman_speed: float = 4.0,
                  seed: int = 42) -> None:
         """Create the first level."""
         # TODO (KAN-30): take these values from MazeConf
@@ -31,6 +33,7 @@ class Game:
         self.pacgums = place_pacgums(self.grid,
                                      self.super_pacgums | {self.spawn},
                                      pacgum_count, self.rng)
+        self.pacman = Pacman(self.spawn, pacman_speed)
 
     def _find_spawn(self) -> Pos:
         """Return the open cell closest to the center of the maze."""
@@ -67,12 +70,24 @@ class Game:
             return True
         return False
 
+    def set_direction(self, name: str) -> None:
+        """Called by the front-end when a direction key is pressed."""
+        self.pacman.set_direction(name)
+
     def update(self, dt: float) -> None:
         """Advance the game by dt seconds."""
         if self.power_time_left > 0:
             self.power_time_left -= dt
             if self.power_time_left < 0:
                 self.power_time_left = 0.0
+        # move Pac-Man (faster while the super-pacgum effect is on)
+        factor = POWER_PLAYER_SPEED if self.powered else 1.0
+        self.pacman.update(dt, self.grid, factor)
+
+        # eat whatever is on the cell Pac-Man is in
+        cell = self.pacman.cell
+        self.eat_pacgum(cell)
+        self.eat_super_pacgum(cell)        
 
     @property
     def powered(self) -> bool:
