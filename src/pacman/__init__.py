@@ -1,4 +1,4 @@
-from backend import game_start
+from pacman.backend import game_start
 
 
 def main(file_path: str) -> None:

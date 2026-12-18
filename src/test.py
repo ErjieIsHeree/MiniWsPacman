@@ -2,10 +2,10 @@
 
 import sys
 
-from src.backend.domain.value_objects.highscore import (
+from pacman.backend.domain.value_objects.highscore import (
     Highscore,
 )
-from src.backend.infrastructure.json.json_highscore_repository import (
+from pacman.backend.infrastructure.json.json_highscore_repository import (
     JsonHighscoreRepository,
 )
 

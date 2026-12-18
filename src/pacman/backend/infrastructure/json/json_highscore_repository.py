@@ -1,13 +1,13 @@
 import json
 from pathlib import Path
-from typing import override
+from typing import final, override
 
-from pydantic import TypeAdapter
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from src.backend.domain.repositories.highscore_repository import (
+from pacman.backend.domain.repositories.highscore_repository import (
     HighscoreRepository,
 )
-from src.backend.domain.value_objects.highscore import Highscore
+from pacman.backend.domain.value_objects.highscore import Highscore
 
 
 class JsonHighscoreRepository(HighscoreRepository):
@@ -27,25 +27,18 @@ class JsonHighscoreRepository(HighscoreRepository):
     # TODO Check what happen when file type mismatch or too big file
     @override
     def get(self, file_path: str) -> Highscore:
+        @final
+        class HighscoreEntryModel(BaseModel):
+            model_config: ClassVar[ConfigDict] = ConfigDict(strict=True)
+            name: str
+            score: int
 
         # Get the data out of file
         path = Path(file_path)
         text = path.read_text(encoding="utf-8")
 
-        # Validate the data structure
-        unsafe_datas: list[dict[str, int | str]] = TypeAdapter(
-            list[dict[str, int | str]]
-        ).validate_json(text)
-
         # Validate the data
-        data: list[tuple[str, int]] = []
-        for ud in unsafe_datas:
-            if isinstance(ud["name"], str) and isinstance(
-                ud["score"], int
-            ):  # !! This raises an error if key doesnt exist
-                data.append((ud["name"], ud["score"]))
-            else:
-                raise TypeError(
-                    f"Invalid type in highscore.json: {ud['name']} - {ud['score']}"
-                )
+        _entries_adapter = TypeAdapter(list[HighscoreEntryModel])
+        entries = _entries_adapter.validate_json(text)
+        data = [(e.name, e.score) for e in entries]
         return Highscore(data)

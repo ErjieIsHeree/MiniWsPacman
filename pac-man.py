@@ -1,7 +1,7 @@
 # TODO Upload project without tools folder. Rule commented at .gitignore
 import sys
 
-from src import main
+from pacman import main
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

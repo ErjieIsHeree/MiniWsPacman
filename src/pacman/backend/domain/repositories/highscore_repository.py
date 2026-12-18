@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 
-from src.backend.domain.value_objects.highscore import Highscore
+from pacman.backend.domain.value_objects.highscore import Highscore
 
 
 class HighscoreRepository(ABC):

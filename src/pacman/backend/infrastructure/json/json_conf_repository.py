@@ -4,9 +4,9 @@ from typing import override
 
 from pydantic import TypeAdapter
 
-from src.backend.domain.repositories.conf_repository import ConfRepository
-from src.backend.domain.value_objects.game_conf import GameConf
-from src.backend.domain.value_objects.level_conf import LevelConf
+from pacman.backend.domain.repositories.conf_repository import ConfRepository
+from pacman.backend.domain.value_objects.game_conf import GameConf
+from pacman.backend.domain.value_objects.level_conf import LevelConf
 
 
 class JsonConfRepository(ConfRepository):
@@ -28,3 +28,6 @@ class JsonConfRepository(ConfRepository):
             The stored highscores.
         """
         return GameConf()
+
+text = "uwu"
+unsafe_datas:  = TypeAdapter(dict[str, str | int | dict[str, dict[]]]).validate_json(text)

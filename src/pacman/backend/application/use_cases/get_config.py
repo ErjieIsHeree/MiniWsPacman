@@ -1,6 +1,6 @@
 """Use case that provides the game configuration."""
 
-from src.backend.domain.value_objects.game_conf import GameConf
+from pacman.backend.domain.value_objects.game_conf import GameConf
 
 
 def get_config() -> GameConf:
