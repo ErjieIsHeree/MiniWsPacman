@@ -1,9 +1,11 @@
+# TODO Delete this file before eval
+
 import sys
 
-from pacman.backend.domain.value_objects.highscore import (
+from src.backend.domain.value_objects.highscore import (
     Highscore,
 )
-from pacman.backend.infrastructure.json.json_highscore_repository import (
+from src.backend.infrastructure.json.json_highscore_repository import (
     JsonHighscoreRepository,
 )
 
@@ -24,9 +26,9 @@ guau = [
     ("Test", 0),
 ]
 
-hg = Highscore(guau)
+hg = Highscore([])
 
 try:
-    hs_class = JsonHighscoreRepository().create("test.json", hg)
+    hs_class = JsonHighscoreRepository().create(file_path, hg)
 except Exception as err:  # noqa: BLE001
     print(f"[ERROR]: {err}")

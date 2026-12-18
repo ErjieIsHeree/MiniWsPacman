@@ -1,7 +1,7 @@
 """Use case that starts a new game."""
 
 
-def game_start() -> None:
+def game_start(file_path: str) -> None:
     """Start a new game.
 
     Not implemented yet.

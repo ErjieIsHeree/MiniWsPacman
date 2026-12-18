@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from pacman.backend.domain.exceptions import InvalidHighscoreError
+from src.backend.domain.exceptions import InvalidHighscoreError
 
 
 @dataclass(frozen=True)

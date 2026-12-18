@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 
-from pacman.backend.domain.value_objects.game_conf import GameConf
+from src.backend.domain.value_objects.game_conf import GameConf
 
 
 class ConfRepository(ABC):

@@ -4,10 +4,10 @@ from typing import override
 
 from pydantic import TypeAdapter
 
-from pacman.backend.domain.repositories.highscore_repository import (
+from src.backend.domain.repositories.highscore_repository import (
     HighscoreRepository,
 )
-from pacman.backend.domain.value_objects.highscore import Highscore
+from src.backend.domain.value_objects.highscore import Highscore
 
 
 class JsonHighscoreRepository(HighscoreRepository):

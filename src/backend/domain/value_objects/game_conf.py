@@ -3,8 +3,8 @@
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from pacman.backend.domain.exceptions import InvalidConfigError
-from pacman.backend.domain.value_objects.level_conf import LevelConf
+from src.backend.domain.exceptions import InvalidConfigError
+from src.backend.domain.value_objects.level_conf import LevelConf
 
 
 def _check_min(name: str, value: int, min_value: int) -> None:
