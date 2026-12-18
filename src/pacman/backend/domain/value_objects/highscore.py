@@ -17,6 +17,7 @@ class Highscore:
 
     highscores: list[tuple[str, int]]
 
+    # !! Ignore invalid highscores
     def __post_init__(self) -> None:
         """Validate the highscore table invariants.
 

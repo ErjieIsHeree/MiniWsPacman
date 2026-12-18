@@ -44,7 +44,8 @@ class GameConf:
     MIN_POINTS_PER_GHOST: ClassVar[int] = 0
     # Subject rules
 
-    # TODO define the limits
+    # TODO define the limits.
+    # !! Missing or invalid values, clamp to safe defaults
 
     highscore_filename: str = "highscore.json"
     level_conf_defaults: LevelConf = field(default_factory=LevelConf)
