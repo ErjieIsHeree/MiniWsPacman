@@ -1,4 +1,4 @@
-SRC:=./pacman
+SRC:=./src
 MAIN:=./pac-man.py
 CONFIG:=./config.json
 

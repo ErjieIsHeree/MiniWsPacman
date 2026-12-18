@@ -12,7 +12,15 @@ class HighscoreRepository(ABC):
     """
 
     @abstractmethod
-    def get(self) -> Highscore:
+    def create(self, file_path: str, highscores: Highscore) -> None:
+        """Return the game configuration.
+
+        Returns:
+            The configuration of the whole game.
+        """
+
+    @abstractmethod
+    def get(self, file_path: str) -> Highscore:
         """Return the highscore table.
 
         Returns:

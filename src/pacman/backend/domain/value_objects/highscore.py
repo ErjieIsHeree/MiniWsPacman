@@ -25,9 +25,7 @@ class Highscore:
                 scores are not ordered from highest to lowest.
         """
         if len(self.highscores) > 10:
-            raise InvalidHighscoreError(
-                "Invalid highscore, cannot be negative"
-            )
+            raise InvalidHighscoreError("Can't place more than 10 highscores")
         for score in self.highscores:
             name, pts = score
             if not re.fullmatch(r"[A-Za-z0-9 ]{0,10}", name):
@@ -36,3 +34,23 @@ class Highscore:
                 )
             if pts < 0:
                 raise InvalidHighscoreError("Negative highscore is prohibited")
+
+    def create_add(self, name: str, score: int) -> Highscore:
+        hs = self.ordered()
+        if not hs:
+            hs.append((name, score))
+            return Highscore(hs)
+
+        if len(hs) < 10:
+            hs.append((name, score))
+            return Highscore(hs)
+
+        last_hs: tuple[str, int] = hs.pop()
+        if last_hs[1] < score:
+            hs.append((name, score))
+        else:
+            hs.append(last_hs)
+        return Highscore(hs)
+
+    def ordered(self) -> list[tuple[str, int]]:
+        return sorted(self.highscores, key=lambda hs: hs[1])

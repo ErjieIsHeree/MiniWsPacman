@@ -12,9 +12,17 @@ class ConfRepository(ABC):
     """
 
     @abstractmethod
-    def get(self) -> GameConf:
+    def create(self, file_path: str, game_conf: GameConf) -> None:
         """Return the game configuration.
 
         Returns:
             The configuration of the whole game.
+        """
+
+    @abstractmethod
+    def get(self, file_path: str) -> GameConf:
+        """Return the highscore table.
+
+        Returns:
+            The stored highscores.
         """
