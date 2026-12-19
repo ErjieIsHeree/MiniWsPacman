@@ -5,7 +5,7 @@ description = "Add your description here"   # TODO add a desc
 readme = "README.md"
 authors = [
     { name = "ErjieIsHeree", email = "erjieisheree@gmail.com" },
-    { name = "", email = "" }  # TODO add parteners name
+    { name = "yuhli", email = "liyuhan0802@gmail.com" }
 ]
 requires-python = ">=3.14"
 dependencies = [
