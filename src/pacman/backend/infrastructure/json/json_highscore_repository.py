@@ -97,7 +97,7 @@ class JsonHighscoreRepository(HighscoreRepository):
                 ),
                 file=sys.stderr,
             )
-            return Highscore(())
+            return Highscore()
 
         # Validate the data
         try:
@@ -112,7 +112,7 @@ class JsonHighscoreRepository(HighscoreRepository):
                 ),
                 file=sys.stderr,
             )
-            return Highscore(())
+            return Highscore()
         try:
             return Highscore(data)
         except InvalidHighscoreError as err:
@@ -123,4 +123,4 @@ class JsonHighscoreRepository(HighscoreRepository):
                 ),
                 file=sys.stderr,
             )
-            return Highscore(())
+            return Highscore()

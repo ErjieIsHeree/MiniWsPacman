@@ -1,27 +1,11 @@
 """Game-wide configuration value object and its validation rules."""
 
+import sys
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from pacman.backend.domain.exceptions import InvalidConfigError
+from pacman.backend.domain.exceptions import InvalidConfigError, check_max_min
 from pacman.backend.domain.value_objects.level_conf import LevelConf
-
-
-def _check_min(name: str, value: int, min_value: int) -> None:
-    """Check that a configuration value reaches its minimum.
-
-    Args:
-        name: Name of the value, shown in the error message.
-        value: Value to check.
-        min_value: Smallest allowed value.
-
-    Raises:
-        InvalidConfigError: If ``value`` is under ``min_value``.
-    """
-    if value < min_value:
-        raise InvalidConfigError(
-            f"{name} can't be under {min_value} ({value})."
-        )
 
 
 @dataclass(frozen=True)
@@ -53,11 +37,21 @@ class GameConf:
     MIN_POINTS_PER_SUPER_PACGUM: ClassVar[int] = 0
     MIN_POINTS_PER_GHOST: ClassVar[int] = 0
     # Subject rules
+    # Own rules TODO Test and define
+    MAX_LEVELS: ClassVar[int] = 0
+    MAX_POINTS_PER_PACGUM: ClassVar[int] = 0
+    MAX_POINTS_PER_SUPER_PACGUM: ClassVar[int] = 0
+    MAX_POINTS_PER_GHOST: ClassVar[int] = 0
+    MAX_LIVES: int = 0
+    MIN_LIVES: int = 0
+    HIGHSCORES_FILENAME_MIN_LENGHT: int = 0
+    HIGHSCORES_FILENAME_MAX_LENGHT: int = 0
+    # Own rules
 
-    # TODO MAKE VALIDATION FOR EVERY SINGLE DATA
-    # !! Missing or invalid values, clamp to safe defaults
+    # TODO validar casos (nombre extraño, largo)
     highscore_filename: str = "highscore.json"
     level_conf_defaults: LevelConf = field(default_factory=LevelConf)
+    # TODO validar str de este dict de abajo
     level_conf: dict[str, LevelConf] = field(
         default_factory=lambda: {"1": LevelConf()}
     )
@@ -75,17 +69,58 @@ class GameConf:
                 score per item is negative.
         """
 
-        # Subject rules
-        _check_min("Levels", self.levels, self.MIN_LEVELS)
-        _check_min(
-            "Pacgum points", self.points_per_pacgum, self.MIN_POINTS_PER_PACGUM
+        for level_str in self.level_conf:
+            try:
+                level = int(level_str)
+            except ValueError as err:
+                raise InvalidConfigError("") from err
+            if not self.MIN_LEVELS <= level <= self.MAX_LEVELS:
+                print(
+                    f"[WARNING] level_conf: level {level} does not exist "
+                    f"(valid levels: 1 to {self.levels}). Its settings will "
+                    "be ignored.",
+                    file=sys.stderr,
+                )
+
+        check_max_min(
+            "Lives",
+            self.lives,
+            self.MIN_LIVES,
+            self.MAX_LIVES,
+            InvalidConfigError,
         )
-        _check_min(
+        check_max_min(
+            "Highscores file name",
+            len(self.highscore_filename),
+            self.HIGHSCORES_FILENAME_MIN_LENGHT,
+            self.HIGHSCORES_FILENAME_MAX_LENGHT,
+            InvalidConfigError,
+        )
+        check_max_min(
+            "Levels",
+            self.levels,
+            self.MIN_LEVELS,
+            self.MAX_LEVELS,
+            InvalidConfigError,
+        )
+        check_max_min(
+            "Pacgum points",
+            self.points_per_pacgum,
+            self.MIN_POINTS_PER_PACGUM,
+            self.MAX_POINTS_PER_PACGUM,
+            InvalidConfigError,
+        )
+        check_max_min(
             "Super-Pacgum points",
             self.points_per_super_pacgum,
             self.MIN_POINTS_PER_SUPER_PACGUM,
+            self.MAX_POINTS_PER_SUPER_PACGUM,
+            InvalidConfigError,
         )
-        _check_min(
-            "Ghosts points", self.points_per_ghost, self.MIN_POINTS_PER_GHOST
+        check_max_min(
+            "Ghosts points",
+            self.points_per_ghost,
+            self.MIN_POINTS_PER_GHOST,
+            self.MAX_POINTS_PER_GHOST,
+            InvalidConfigError,
         )
-        # Own rules

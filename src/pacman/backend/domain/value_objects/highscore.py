@@ -3,7 +3,10 @@
 import re
 from dataclasses import dataclass
 
-from pacman.backend.domain.exceptions import InvalidHighscoreError
+from pacman.backend.domain.exceptions import (
+    InvalidHighscoreError,
+    check_max_min,
+)
 
 
 @dataclass(frozen=True)
@@ -15,10 +18,20 @@ class Highscore:
             order. Use ``ordered()`` to get them from best to worst.
     """
 
-    highscores: tuple[tuple[str, int], ...]
+    highscores: tuple[tuple[str, int], ...] = ()
 
-    # TODO MAKE VALIDATION FOR EVERY SINGLE DATA
-    # !! Ignore invalid highscores
+    # 42 rules
+    MAX_HS_QTY: int = 10
+    NAME_MIN_LENGHT: int = 10
+    # 42 rules
+    # Own rules TODO Test and define
+    MIN_HS_QTY: int = 0
+    NAME_REGEX: str = r"^[a-zA-Z ]{0,10}$"
+    NAME_MAX_LENGHT: int = 0
+    MAX_POINTS: int = 3333360
+    MIN_POINTS: int = 0
+    # Own rules
+
     def __post_init__(self) -> None:
         """Validate the highscore table invariants.
 
@@ -27,16 +40,26 @@ class Highscore:
                 a name has more than 10 characters or characters other
                 than letters, digits and spaces, or a score is negative.
         """
-        if len(self.highscores) > 10:
-            raise InvalidHighscoreError("Can't place more than 10 highscores")
+        check_max_min(
+            "Highscores quantity",
+            len(self.highscores),
+            self.MIN_HS_QTY,
+            self.MAX_HS_QTY,
+            InvalidHighscoreError
+            )
         for score in self.highscores:
             name, pts = score
             if not re.fullmatch(r"[A-Za-z0-9 ]{0,10}", name):
                 raise InvalidHighscoreError(
                     "Invalid name: only letters, digits and spaces allowed"
                 )
-            if pts < 0:
-                raise InvalidHighscoreError("Negative highscore is prohibited")
+            check_max_min(
+                "Points",
+                pts,
+                self.MIN_POINTS,
+                self.MAX_POINTS,
+                InvalidHighscoreError
+                )
 
     def create_add(self, name: str, score: int) -> Highscore:
         """Return a new table with a score added.
