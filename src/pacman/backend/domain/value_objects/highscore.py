@@ -11,19 +11,21 @@ class Highscore:
     """Table of the best scores of the game.
 
     Attributes:
-        highscores: Score of each player, keyed by player name and
-            ordered from the highest score to the lowest.
+        highscores: Pairs of player name and score, in no particular
+            order. Use ``ordered()`` to get them from best to worst.
     """
 
-    highscores: list[tuple[str, int]]
+    highscores: tuple[tuple[str, int], ...]
 
+    # TODO MAKE VALIDATION FOR EVERY SINGLE DATA
     # !! Ignore invalid highscores
     def __post_init__(self) -> None:
         """Validate the highscore table invariants.
 
         Raises:
-            Exception: If the table has more than 10 entries or the
-                scores are not ordered from highest to lowest.
+            InvalidHighscoreError: If the table has more than 10 entries,
+                a name has more than 10 characters or characters other
+                than letters, digits and spaces, or a score is negative.
         """
         if len(self.highscores) > 10:
             raise InvalidHighscoreError("Can't place more than 10 highscores")
@@ -31,27 +33,44 @@ class Highscore:
             name, pts = score
             if not re.fullmatch(r"[A-Za-z0-9 ]{0,10}", name):
                 raise InvalidHighscoreError(
-                    "Invalid name. Only common letters, numbers and spaces are allowed"
+                    "Invalid name: only letters, digits and spaces allowed"
                 )
             if pts < 0:
                 raise InvalidHighscoreError("Negative highscore is prohibited")
 
     def create_add(self, name: str, score: int) -> Highscore:
+        """Return a new table with a score added.
+
+        If the table is full, the new score replaces the lowest one,
+        but only if it is higher.
+
+        Args:
+            name: Name of the player.
+            score: Score reached by the player.
+
+        Returns:
+            The new highscore table. This one is not changed.
+
+        Raises:
+            InvalidHighscoreError: If the name or the score is invalid.
+        """
         hs = self.ordered()
-        if not hs:
-            hs.append((name, score))
-            return Highscore(hs)
 
         if len(hs) < 10:
             hs.append((name, score))
-            return Highscore(hs)
+            return Highscore(tuple(hs))
 
         last_hs: tuple[str, int] = hs.pop()
         if last_hs[1] < score:
             hs.append((name, score))
         else:
             hs.append(last_hs)
-        return Highscore(hs)
+        return Highscore(tuple(hs))
 
     def ordered(self) -> list[tuple[str, int]]:
-        return sorted(self.highscores, key=lambda hs: hs[1])
+        """Return the scores from the highest to the lowest.
+
+        Returns:
+            A new list of pairs of player name and score.
+        """
+        return sorted(self.highscores, key=lambda hs: hs[1], reverse=True)

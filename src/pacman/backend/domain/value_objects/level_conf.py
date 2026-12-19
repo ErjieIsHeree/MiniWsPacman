@@ -17,8 +17,8 @@ class LevelConf:
         seed: Seed used to generate the maze of this level.
     """
 
-    # TODO define the limits
-
+    # TODO MAKE VALIDATION FOR EVERY SINGLE DATA
+    # !! Missing or invalid values, clamp to safe defaults
     width: int = 20
     height: int = 20
     pacgums: int = 42

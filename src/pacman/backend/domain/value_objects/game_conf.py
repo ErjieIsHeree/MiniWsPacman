@@ -8,6 +8,16 @@ from pacman.backend.domain.value_objects.level_conf import LevelConf
 
 
 def _check_min(name: str, value: int, min_value: int) -> None:
+    """Check that a configuration value reaches its minimum.
+
+    Args:
+        name: Name of the value, shown in the error message.
+        value: Value to check.
+        min_value: Smallest allowed value.
+
+    Raises:
+        InvalidConfigError: If ``value`` is under ``min_value``.
+    """
     if value < min_value:
         raise InvalidConfigError(
             f"{name} can't be under {min_value} ({value})."
@@ -44,9 +54,8 @@ class GameConf:
     MIN_POINTS_PER_GHOST: ClassVar[int] = 0
     # Subject rules
 
-    # TODO define the limits.
+    # TODO MAKE VALIDATION FOR EVERY SINGLE DATA
     # !! Missing or invalid values, clamp to safe defaults
-
     highscore_filename: str = "highscore.json"
     level_conf_defaults: LevelConf = field(default_factory=LevelConf)
     level_conf: dict[str, LevelConf] = field(
