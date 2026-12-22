@@ -1,4 +1,4 @@
-from pacman.game import Game
+from pacman.frontend.game import Game
 
 g = Game()
 print("start:", g.score, len(g.pacgums), g.pacman.cell)

@@ -3,8 +3,8 @@ from typing import Any
 
 from mlx import Mlx
 
-from pacman.maze_loader import load_maze
-from pacman.renderer import YELLOW, Renderer
+from pacman.frontend.maze_loader import load_maze
+from pacman.frontend.renderer import YELLOW, Renderer
 
 TILE = 32
 KEY_ESC = 65307

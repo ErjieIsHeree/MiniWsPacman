@@ -3,8 +3,10 @@ import time
 from typing import Any
 
 from mlx import Mlx
-from pacman.game import Game
-from pacman.renderer import YELLOW, Renderer
+from pacman.frontend.game import Game
+from pacman.backend.domain.value_objects.game_conf import GameConf
+from pacman.frontend.renderer import (GREEN, ORANGE, PURPLE, RED, SCARED,
+                                      Renderer)
 
 TILE = 32
 FRAME_TIME = 1 / 60
@@ -25,9 +27,17 @@ EVENT_CLOSE = 33
 
 class App:
     """Owns the window, the renderer and the main loop"""
-    def __init__(self) -> None:
-        """Load the first maze and open the window"""
-        self.game = Game(pacgum_count=42) # here can change the number of pacgums
+    def __init__(self, conf: GameConf) -> None:
+        """Load the first level from the config and open the window."""
+        level = conf.level_conf.get("1", conf.level_conf_defaults)
+        self.game = Game(width=level.width,
+                         height=level.height,
+                         pacgum_count=level.pacgums,
+                         seed=level.seed,
+                         points_per_pacgum=conf.points_per_pacgum,
+                         points_per_super_pacgum=conf.points_per_super_pacgum,
+                         points_per_ghost=conf.points_per_ghost,
+                         lives=conf.lives)
         self.m = Mlx()
         self.mlx_ptr = self.m.mlx_init()
         if not self.mlx_ptr:
@@ -46,7 +56,13 @@ class App:
                                        self.game.super_pacgums)
         # dots currently drawn on the background (to erase the eaten ones)
         self.drawn = self.game.pacgums | self.game.super_pacgums
-        self.pacman_img = self.renderer.make_rect(TILE - 8, TILE - 8, YELLOW)
+        self.pacman_imgs = {
+            name: self.renderer.make_pacman(TILE - 8, name)
+            for name in ("UP", "DOWN", "LEFT", "RIGHT")
+        }
+        self.ghost_imgs = [self.renderer.make_ghost(TILE - 8, color)
+                           for color in (RED, GREEN, PURPLE, ORANGE)]
+        self.scared_img = self.renderer.make_ghost(TILE - 8, SCARED)
         self.last = time.monotonic()
 
     def on_key(self, keycode: int, param: Any) -> None:
@@ -67,7 +83,8 @@ class App:
         self.last = now   # Remember this frame's time for the next frame
 
         # game rules: move Pac-Man, eat, count down the power effect
-        self.game.update(dt)
+        if not self.game.level_cleared and not self.game.game_over:
+            self.game.update(dt)
 
         # erase the dots the game says are gone
         left = self.game.pacgums | self.game.super_pacgums
@@ -79,8 +96,28 @@ class App:
         self.renderer.draw_background()  # Draw the maze and pacgums; this also covers the previous frame
         # draw Pac-Man where the game says it is
         p = self.game.pacman
-        self.renderer.draw_sprite(self.pacman_img, p.x, p.y)
+        self.renderer.draw_sprite(self.pacman_imgs[p.facing], p.x, p.y)
+        for ghost, img in zip(self.game.ghosts, self.ghost_imgs):
+            if ghost.eaten:
+                continue
+            if self.game.powered:
+                img = self.scared_img
+            self.renderer.draw_sprite(img, ghost.x, ghost.y)
+
         self.renderer.draw_text(10, 20, f"SCORE: {self.game.score}")
+        # remaining lives
+        self.renderer.draw_text(10, 40, f"LIVES: {self.game.lives}")
+
+        w = self.game.grid.width * TILE
+        h = self.game.grid.height * TILE
+        if self.game.level_cleared:
+            self.renderer.draw_text(w // 2 - 36, h // 2, "LEVEL CLEAR!",
+                                    0xFFFF00)
+        # game over message
+        if self.game.game_over:
+            self.renderer.draw_text(w // 2 - 27, h // 2, "GAME OVER",
+                                    0xFF0000)
+
         spent = time.monotonic() - now    # Time spent on this frame so far
         if spent < FRAME_TIME:   # Frame finished early: sleep the rest to keep about 60 fps
             time.sleep(FRAME_TIME - spent)

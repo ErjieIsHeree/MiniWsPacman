@@ -1,9 +1,10 @@
 """Game rules and state. No MLX in this file."""
 import random
 
-from pacman.maze_loader import load_maze
-from pacman.pacgum import Pos, place_pacgums, remove_pacgum
-from pacman.pacman import Pacman
+from pacman.frontend.maze_loader import load_maze
+from pacman.frontend.pacgum import Pos, place_pacgums, remove_pacgum
+from pacman.frontend.pacman import Pacman
+from pacman.frontend.ghost import Ghost
 
 POWER_PLAYER_SPEED = 1.25   # Pac-Man moves 25% faster
 POWER_GHOST_SPEED = 0.5     # ghosts move at half speed
@@ -12,11 +13,17 @@ POWER_GHOST_SPEED = 0.5     # ghosts move at half speed
 class Game:
     """Everything about one game: maze, pacgums, score."""
 
-    def __init__(self, pacgum_count: int = 0,
+    def __init__(self, width: int = 15, 
+                 height: int = 15,
+                 pacgum_count: int = 0,
                  points_per_pacgum: int = 10,
                  points_per_super_pacgum: int = 50,
                  power_duration: float = 7.0,
                  pacman_speed: float = 4.0,
+                 ghost_speed: float = 3.0,
+                 points_per_ghost: int = 200,
+                 ghost_respawn: float = 5.0,
+                 lives: int = 3,
                  seed: int = 42) -> None:
         """Create the first level."""
         # TODO (KAN-30): take these values from MazeConf
@@ -25,8 +32,7 @@ class Game:
         self.power_duration = power_duration
         self.power_time_left = 0.0        # > 0 while the effect is on
         self.rng = random.Random(seed)
-        # TODO (KAN-30): take the size from MazeConf
-        self.grid = load_maze(15, 15, seed)
+        self.grid = load_maze(width, height, seed)
         self.score = 0
         self.spawn = self._find_spawn()
         self.super_pacgums = self._corners()
@@ -34,6 +40,11 @@ class Game:
                                      self.super_pacgums | {self.spawn},
                                      pacgum_count, self.rng)
         self.pacman = Pacman(self.spawn, pacman_speed)
+        self.points_per_ghost = points_per_ghost
+        self.ghost_respawn = ghost_respawn
+        self.lives = lives
+        self.ghosts = [Ghost(corner, ghost_speed, self.rng)
+                       for corner in sorted(self.super_pacgums)]
 
     def _find_spawn(self) -> Pos:
         """Return the open cell closest to the center of the maze."""
@@ -87,7 +98,40 @@ class Game:
         # eat whatever is on the cell Pac-Man is in
         cell = self.pacman.cell
         self.eat_pacgum(cell)
-        self.eat_super_pacgum(cell)        
+        self.eat_super_pacgum(cell)
+        ghost_factor = POWER_GHOST_SPEED if self.powered else 1.0
+        for ghost in self.ghosts:
+            ghost.update(dt, self.grid, cell, self.powered, ghost_factor)
+        self._check_collisions()
+
+    def _touches(self, ghost: Ghost) -> bool:
+        """True if the ghost is on (almost) the same spot as Pac-Man."""
+        p = self.pacman
+        return abs(ghost.x - p.x) + abs(ghost.y - p.y) < 0.5
+
+    def _check_collisions(self) -> None:
+        """Eat frightened ghosts, or lose a life when a ghost catches us."""
+        for ghost in self.ghosts:
+            if ghost.eaten or not self._touches(ghost):
+                continue
+            if self.powered:
+                self.score += self.points_per_ghost
+                ghost.get_eaten(self.ghost_respawn)
+            else:
+                self.lose_life()
+                return
+
+    def lose_life(self) -> None:
+        """Lose a life and put everybody back at the start."""
+        self.lives -= 1
+        self.pacman.reset()
+        for ghost in self.ghosts:
+            ghost.reset()
+
+    @property
+    def game_over(self) -> bool:
+        """True when no lives are left."""
+        return self.lives <= 0
 
     @property
     def powered(self) -> bool:
@@ -98,5 +142,3 @@ class Game:
     def level_cleared(self) -> bool:
         """True when every pacgum and super-pacgum has been eaten."""
         return not self.pacgums and not self.super_pacgums
-
-

@@ -1,4 +1,4 @@
-from pacman.maze_loader import WALL_E, WALL_N, WALL_S, WALL_W, Grid
+from pacman.frontend.maze_loader import WALL_E, WALL_N, WALL_S, WALL_W, Grid
 
 Pos = tuple[int, int]
 

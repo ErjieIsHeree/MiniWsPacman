@@ -1,3 +1,3 @@
-from pacman.app import App
+from pacman.frontend.app import App
 
 App().run()

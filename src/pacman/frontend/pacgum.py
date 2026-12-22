@@ -1,7 +1,7 @@
 """Pacgums: where to place them and eating them."""
 import random
 
-from pacman.maze_loader import Grid
+from pacman.frontend.maze_loader import Grid
 
 Pos = tuple[int, int]
 

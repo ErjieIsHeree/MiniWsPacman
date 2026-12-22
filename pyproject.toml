@@ -11,6 +11,7 @@ requires-python = ">=3.14"
 dependencies = [
     "mazegenerator",
     "mlx",
+    "pydantic",
 ]
 
 [project.scripts]
@@ -20,10 +21,37 @@ pacman = "pacman:main"
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
 
-[tool.uv.sources]
-mazegenerator = { path = "src/modules/mazegenerator-2.1.0-py3-none-any.whl" }
-mlx = { path = "tools/ubuntu/mlx-2.2-py3-none-any.whl" }
-
 [tool.mypy]
 ignore_missing_imports = true
 mypy_path = "typings"
+
+[tool.ruff]
+src = ["src"]
+line-length = 79
+
+[tool.ruff.lint]
+extend-select = ["I", "TID", "N", "E", "W"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.importlinter]
+root_package = "pacman"
+
+[[tool.importlinter.contracts]]
+name = "Capas DDD"
+type = "layers"
+layers = [
+    "pacman.backend.infrastructure",
+    "pacman.backend.application",
+    "pacman.backend.domain",
+]
+
+[tool.uv.sources]
+mazegenerator = { path = "modules/mazegenerator-2.1.0-py3-none-any.whl" }
+mlx = { path = "modules/mlx/ubuntu/mlx-2.2-py3-none-any.whl" }
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+]

@@ -1,5 +1,5 @@
-from pacman.maze_loader import load_maze
-from pacman.pacman import Pacman
+from pacman.frontend.maze_loader import load_maze
+from pacman.frontend.pacman import Pacman
 
 grid = load_maze(15, 15, 42)
 p = Pacman((7, 7))
