@@ -1,6 +1,6 @@
 """Pac-Man game package."""
 
-from pacman.backend import game_start
+from src.pacman.frontend.game_start_screen import game_start_screen
 
 
 def main(file_path: str) -> None:
@@ -11,4 +11,4 @@ def main(file_path: str) -> None:
     Args:
         file_path: Path of the configuration file.
     """
-    game_start(file_path)
+    game_start_screen(file_path)

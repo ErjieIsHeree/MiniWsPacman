@@ -22,12 +22,12 @@ class Highscore:
 
     # 42 rules
     MAX_HS_QTY: int = 10
-    NAME_MIN_LENGHT: int = 10
+    NAME_MAX_LENGHT: int = 10
     # 42 rules
     # Own rules TODO Test and define
     MIN_HS_QTY: int = 0
     NAME_REGEX: str = r"^[a-zA-Z ]{0,10}$"
-    NAME_MAX_LENGHT: int = 0
+    NAME_MIN_LENGHT: int = 0
     MAX_POINTS: int = 3333360
     MIN_POINTS: int = 0
     # Own rules

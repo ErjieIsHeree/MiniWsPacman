@@ -19,28 +19,28 @@ class LevelConfigEntrySchema(BaseModel):
 
     width: int | None = Field(
         default=None,
-        ge=LevelConf.MAX_WIDTH,
+        ge=LevelConf.MIN_WIDTH,
         le=LevelConf.MAX_WIDTH
         )
     height: int | None = Field(
         default=None,
-        ge=LevelConf.MAX_HEIGHT,
-        le=LevelConf.MIN_HEIGHT
+        ge=LevelConf.MIN_HEIGHT,
+        le=LevelConf.MAX_HEIGHT
         )
     pacgums: int | None = Field(
         default=None,
-        ge=LevelConf.MAX_PACGUMS,
-        le=LevelConf.MIN_PACGUMS
+        ge=LevelConf.MIN_PACGUMS,
+        le=LevelConf.MAX_PACGUMS
         )
     max_time: int | None = Field(
         default=None,
-        ge=LevelConf.MAX_MAX_TIME,
-        le=LevelConf.MIN_MAX_TIME
+        ge=LevelConf.MIN_MAX_TIME,
+        le=LevelConf.MAX_MAX_TIME
         )
     seed: int | None = Field(
         default=None,
-        ge=LevelConf.MAX_SEED,
-        le=LevelConf.MIN_SEED
+        ge=LevelConf.MIN_SEED,
+        le=LevelConf.MAX_SEED
         )
 
 
@@ -56,28 +56,28 @@ class ConfigEntrySchema(BaseModel):
         )
     levels: int | None = Field(
         default=None,
-        ge=GameConf.MAX_LEVELS,
-        le=GameConf.MIN_LEVELS
+        ge=GameConf.MIN_LEVELS,
+        le=GameConf.MAX_LEVELS
         )
     lives: int | None = Field(
         default=None,
-        ge=GameConf.MAX_LIVES,
-        le=GameConf.MIN_LIVES
+        ge=GameConf.MIN_LIVES,
+        le=GameConf.MAX_LIVES
         )
     points_per_pacgum: int | None = Field(
         default=None,
-        ge=GameConf.MAX_POINTS_PER_PACGUM,
-        le=GameConf.MIN_POINTS_PER_PACGUM
+        ge=GameConf.MIN_POINTS_PER_PACGUM,
+        le=GameConf.MAX_POINTS_PER_PACGUM
         )
     points_per_super_pacgum: int | None = Field(
         default=None,
-        ge=GameConf.MAX_POINTS_PER_SUPER_PACGUM,
-        le=GameConf.MIN_POINTS_PER_SUPER_PACGUM
+        ge=GameConf.MIN_POINTS_PER_SUPER_PACGUM,
+        le=GameConf.MAX_POINTS_PER_SUPER_PACGUM
         )
     points_per_ghost: int | None = Field(
         default=None,
-        ge=GameConf.MAX_POINTS_PER_GHOST,
-        le=GameConf.MIN_POINTS_PER_GHOST
+        ge=GameConf.MIN_POINTS_PER_GHOST,
+        le=GameConf.MAX_POINTS_PER_GHOST
         )
     level_conf_defaults: LevelConfigEntrySchema | None = Field(
         default=None)

@@ -37,7 +37,7 @@ class LevelConf:
     height: int = 20
     pacgums: int = 42
     max_time: int = 90
-    seed: int = 42  # !! Must be 42 for level 1
+    seed: int = 42  # !! Maybe delete this one
 
     def __post_init__(self) -> None:
         """Validate the level invariants.
