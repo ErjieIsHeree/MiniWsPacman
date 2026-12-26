@@ -34,7 +34,8 @@ def fill_rect(data: Any, size_line: int, x: int, y: int,
 class Renderer:
     """Owns every MLX image and draws them on the window."""
 
-    def __init__(self, m: Mlx, mlx_ptr: Any, win: Any, tile: int) -> None:
+    def __init__(self, m: Mlx, mlx_ptr: Any, win: Any, tile: int,
+                 top: int = 0) -> None:
         """Keep the MLX handles and the cell size in pixels."""
         self.m = m
         self.mlx_ptr = mlx_ptr
@@ -44,6 +45,7 @@ class Renderer:
         self.background: Any = None
         self.bg_data: Any = None
         self.bg_line = 0
+        self.top = top
 
     def make_rect(self, width: int, height: int, color: bytes) -> Any:
         """Create an MLX image filled with one color."""
@@ -169,19 +171,20 @@ class Renderer:
     def draw_background(self) -> None:
         """Put the maze image on the window(covers the previous frame)."""
         self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
-                                       self.background, 0, 0)
+                                       self.background, 0, self.top)
 
     def draw_sprite(self, img: Any, x: float, y: float) -> None:
         """Put a sprite on cell position (x, y); floats allowed."""
         margin = 4
         px = int(x * self.tile) + margin
-        py = int(y * self.tile) + margin
+        py = int(y * self.tile) + margin + self.top
         self.m.mlx_put_image_to_window(self.mlx_ptr, self.win, img, px, py)
 
     def draw_text(self, x: int, y: int, text: str,
-                  color: int = 0xFFFFFF) -> None:
+                  color: int = WHITE) -> None:
         """Write text at pixel position (x, y)."""
-        self.m.mlx_string_put(self.mlx_ptr, self.win, x, y, color, text)
+        value = int.from_bytes(color[:3], "big")
+        self.m.mlx_string_put(self.mlx_ptr, self.win, x, y, value, text)
 
     def destroy(self) -> None:
         """Free every image. Call before destroying the window."""

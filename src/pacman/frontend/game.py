@@ -26,7 +26,6 @@ class Game:
                  lives: int = 3,
                  seed: int = 42) -> None:
         """Create the first level."""
-        # TODO (KAN-30): take these values from MazeConf
         self.points_per_pacgum = points_per_pacgum
         self.points_per_super_pacgum = points_per_super_pacgum
         self.power_duration = power_duration
@@ -45,6 +44,9 @@ class Game:
         self.lives = lives
         self.ghosts = [Ghost(corner, ghost_speed, self.rng)
                        for corner in sorted(self.super_pacgums)]
+        self.invincible = False
+        self.ghosts_frozen = False
+        self.fast = False
 
     def _find_spawn(self) -> Pos:
         """Return the open cell closest to the center of the maze."""
@@ -93,6 +95,8 @@ class Game:
                 self.power_time_left = 0.0
         # move Pac-Man (faster while the super-pacgum effect is on)
         factor = POWER_PLAYER_SPEED if self.powered else 1.0
+        if self.fast:
+            factor *= 2
         self.pacman.update(dt, self.grid, factor)
 
         # eat whatever is on the cell Pac-Man is in
@@ -100,8 +104,9 @@ class Game:
         self.eat_pacgum(cell)
         self.eat_super_pacgum(cell)
         ghost_factor = POWER_GHOST_SPEED if self.powered else 1.0
-        for ghost in self.ghosts:
-            ghost.update(dt, self.grid, cell, self.powered, ghost_factor)
+        if not self.ghosts_frozen:
+            for ghost in self.ghosts:
+                ghost.update(dt, self.grid, cell, self.powered, ghost_factor)
         self._check_collisions()
 
     def _touches(self, ghost: Ghost) -> bool:
@@ -117,7 +122,7 @@ class Game:
             if self.powered:
                 self.score += self.points_per_ghost
                 ghost.get_eaten(self.ghost_respawn)
-            else:
+            elif not self.invincible:
                 self.lose_life()
                 return
 
@@ -127,6 +132,15 @@ class Game:
         self.pacman.reset()
         for ghost in self.ghosts:
             ghost.reset()
+
+    def cheat_clear_level(self) -> None:
+        """Cheat: remove every dot so the level is cleared."""
+        self.pacgums.clear()
+        self.super_pacgums.clear()
+
+    def cheat_add_life(self) -> None:
+        """Cheat: one more life."""
+        self.lives += 1
 
     @property
     def game_over(self) -> bool:

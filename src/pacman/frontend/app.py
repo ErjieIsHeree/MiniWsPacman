@@ -5,15 +5,19 @@ from typing import Any
 from mlx import Mlx
 from pacman.frontend.game import Game
 from pacman.backend.domain.value_objects.game_conf import GameConf
-from pacman.frontend.renderer import (GREEN, ORANGE, PURPLE, RED, SCARED,
-                                      Renderer)
+from pacman.frontend.renderer import (BLACK, GREEN, ORANGE, PURPLE, RED, SCARED,
+                                      YELLOW, Renderer)
 
 TILE = 32
+HUD_HEIGHT = 30
 FRAME_TIME = 1 / 60
 
 KEY_ESC = 65307
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 65361, 65362, 65363, 65364
 KEY_W, KEY_A, KEY_S, KEY_D = ord("w"), ord("a"), ord("s"), ord("d")
+KEY_C = ord("c")
+KEY_1, KEY_2, KEY_3 = ord("1"), ord("2"), ord("3")
+KEY_4, KEY_5 = ord("4"), ord("5")
 
 KEY_TO_DIR = {
     KEY_UP: "UP", KEY_W: "UP",
@@ -23,6 +27,7 @@ KEY_TO_DIR = {
 }
 EVENT_KEY_PRESS, MASK_KEY_PRESS = 2, 1
 EVENT_CLOSE = 33
+
 
 
 class App:
@@ -44,13 +49,14 @@ class App:
             raise RuntimeError("cannot connect to the display")
 
         width = self.game.grid.width * TILE
-        height = self.game.grid.height * TILE
+        height = self.game.grid.height * TILE + HUD_HEIGHT
         self.win = self.m.mlx_new_window(self.mlx_ptr, width, height,
                                          "Pac-Man")
         if not self.win:
             self.m.mlx_release(self.mlx_ptr)
             raise RuntimeError("cannot open the window")
-        self.renderer = Renderer(self.m, self.mlx_ptr, self.win, TILE)
+        self.renderer = Renderer(self.m, self.mlx_ptr, self.win, TILE,
+                                 HUD_HEIGHT)
         self.renderer.build_background(self.game.grid,
                                        self.game.pacgums,
                                        self.game.super_pacgums)
@@ -63,14 +69,34 @@ class App:
         self.ghost_imgs = [self.renderer.make_ghost(TILE - 8, color)
                            for color in (RED, GREEN, PURPLE, ORANGE)]
         self.scared_img = self.renderer.make_ghost(TILE - 8, SCARED)
+        self.cheat_mode = False
+        self.hud_bar = self.renderer.make_rect(width, HUD_HEIGHT, BLACK)
+        self.last_hud: list[str] = []
         self.last = time.monotonic()
 
     def on_key(self, keycode: int, param: Any) -> None:
-        """ESC quits."""
+        """ESC quits, arrows/WASD move, C toggles cheat mode."""
         if keycode == KEY_ESC:
             self.m.mlx_loop_exit(self.mlx_ptr)
         elif keycode in KEY_TO_DIR:
             self.game.set_direction(KEY_TO_DIR[keycode])
+        elif keycode == KEY_C:
+            self.cheat_mode = not self.cheat_mode
+        elif self.cheat_mode:
+            self.on_cheat_key(keycode)
+
+    def on_cheat_key(self, keycode: int) -> None:
+        """Cheat keys, only active in cheat mode."""
+        if keycode == KEY_1:
+            self.game.invincible = not self.game.invincible
+        elif keycode == KEY_2:
+            self.game.ghosts_frozen = not self.game.ghosts_frozen
+        elif keycode == KEY_3:
+            self.game.cheat_clear_level()
+        elif keycode == KEY_4:
+            self.game.cheat_add_life()
+        elif keycode == KEY_5:
+            self.game.fast = not self.game.fast
 
     def on_close(self, param: Any) -> None:
         """windows close button quits"""
@@ -104,19 +130,32 @@ class App:
                 img = self.scared_img
             self.renderer.draw_sprite(img, ghost.x, ghost.y)
 
-        self.renderer.draw_text(10, 20, f"SCORE: {self.game.score}")
-        # remaining lives
-        self.renderer.draw_text(10, 40, f"LIVES: {self.game.lives}")
+        cheats = ["CHEAT"] if self.cheat_mode else []
+        if self.cheat_mode and self.game.invincible:
+            cheats.append("INV")
+        if self.cheat_mode and self.game.ghosts_frozen:
+            cheats.append("FRZ")
+        if self.cheat_mode and self.game.fast:
+            cheats.append("FAST")
+        hud = [f"SCORE: {self.game.score}",
+               f"LIVES: {self.game.lives}",
+               " ".join(cheats)]
+        if hud != self.last_hud:
+            self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                           self.hud_bar, 0, 0)
+            for i, text in enumerate(hud):
+                self.renderer.draw_text(10 + i * 150, 8, text)
+            self.last_hud = hud
 
+        # messages in the middle of the maze
         w = self.game.grid.width * TILE
         h = self.game.grid.height * TILE
         if self.game.level_cleared:
-            self.renderer.draw_text(w // 2 - 36, h // 2, "LEVEL CLEAR!",
-                                    0xFFFF00)
-        # game over message
+            self.renderer.draw_text(w // 2 - 36, HUD_HEIGHT + h // 2,
+                                    "LEVEL CLEAR!", YELLOW)
         if self.game.game_over:
-            self.renderer.draw_text(w // 2 - 27, h // 2, "GAME OVER",
-                                    0xFF0000)
+            self.renderer.draw_text(w // 2 - 27, HUD_HEIGHT + h // 2,
+                                    "GAME OVER", RED)
 
         spent = time.monotonic() - now    # Time spent on this frame so far
         if spent < FRAME_TIME:   # Frame finished early: sleep the rest to keep about 60 fps
