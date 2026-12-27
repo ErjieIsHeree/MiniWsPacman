@@ -1,6 +1,6 @@
 """Pac-Man game package."""
 
-from pacman.frontend.game_start_screen import game_start_screen
+from pacman.frontend.launcher import launch
 
 
 def main(file_path: str) -> None:
@@ -14,4 +14,4 @@ def main(file_path: str) -> None:
     Raises:
         SystemExit: If the window fails, with a clear message.
     """
-    game_start_screen(file_path)
+    launch(file_path)
