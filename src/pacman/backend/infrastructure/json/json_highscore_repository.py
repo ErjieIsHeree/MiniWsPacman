@@ -18,7 +18,10 @@ from pacman.backend.domain.value_objects.highscore import Highscore
 from pacman.backend.infrastructure.json.const.highscore_example import (
     HIGHSCORE_EXAMPLE,
 )
-from pacman.backend.infrastructure.json.file_reader import read_small_text
+from pacman.backend.infrastructure.json.file_reader import (
+    FileReadError,
+    read_small_text,
+)
 from pacman.backend.infrastructure.json.schemas.highscore import (
     highscore_entries_adapter,
 )
@@ -39,7 +42,7 @@ class JsonHighscoreRepository(HighscoreRepository):
         """
         try:
             _ = Path(file_path).write_text(HIGHSCORE_EXAMPLE, encoding="utf-8")
-        except OSError as err:
+        except (OSError, ValueError) as err:
             raise HighscoreSaveError(
                 f"Can't write '{file_path}': {err}"
             ) from err
@@ -67,7 +70,7 @@ class JsonHighscoreRepository(HighscoreRepository):
         text = json.dumps(serializable_hs)
         try:
             _ = Path(file_path).write_text(text, encoding="utf-8")
-        except OSError as err:
+        except (OSError, ValueError) as err:
             raise HighscoreSaveError(
                 f"Can't write '{file_path}': {err}"
             ) from err
@@ -89,7 +92,7 @@ class JsonHighscoreRepository(HighscoreRepository):
         # Get the data out of file
         try:
             text = read_small_text(file_path)
-        except (OSError, UnicodeDecodeError) as err:
+        except FileReadError as err:
             print(
                 (
                     f"[WARNING]: Can't read '{file_path}': {err}. "

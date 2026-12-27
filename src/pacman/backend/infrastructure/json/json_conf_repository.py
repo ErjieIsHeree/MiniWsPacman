@@ -17,7 +17,10 @@ from pacman.backend.domain.value_objects.level_conf import LevelConf
 from pacman.backend.infrastructure.json.const.config_example import (
     CONFIG_EXAMPLE,
 )
-from pacman.backend.infrastructure.json.file_reader import read_small_text
+from pacman.backend.infrastructure.json.file_reader import (
+    FileReadError,
+    read_small_text,
+)
 from pacman.backend.infrastructure.json.schemas.config import (
     ConfigEntrySchema,
     config_entries_adapter,
@@ -113,7 +116,7 @@ class JsonConfRepository(ConfRepository):
         """
         try:
             _ = Path(file_path).write_text(CONFIG_EXAMPLE, encoding="utf-8")
-        except OSError as err:
+        except (OSError, ValueError) as err:
             raise ConfigSaveError(f"Can't write '{file_path}': {err}") from err
 
     @override
@@ -138,7 +141,7 @@ class JsonConfRepository(ConfRepository):
         # Get text from json
         try:
             text = read_small_text(file_path)
-        except (OSError, UnicodeDecodeError) as err:
+        except FileReadError as err:
             print(
                 f"[WARNING]: Can't read '{file_path}': {err}. Using default.",
                 file=sys.stderr,

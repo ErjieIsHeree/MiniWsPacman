@@ -6,6 +6,11 @@ import sys
 # This probably shouldnt be here, but Im kinda lazy to add another infra
 from mazegenerator import MazeGenerator
 
+from pacman.backend.domain.exceptions import (
+    InvalidConfigError,
+    InvalidHighscoreError,
+    MazeGenerationError,
+)
 from pacman.backend.domain.repositories.conf_repository import ConfRepository
 from pacman.backend.domain.repositories.highscore_repository import (
     HighscoreRepository,
@@ -60,8 +65,7 @@ class GameLoad:
         """
         try:
             return self.conf_repo.get(file_path)
-        except Exception as err:
-            # TODO create specific exception
+        except InvalidConfigError as err:
             print(err, file=sys.stderr)
             self.conf_repo.create_example("config.json")
             return self.conf_repo.get("config.json")
@@ -69,29 +73,31 @@ class GameLoad:
     def get_maze(self, level_conf: LevelConf, random: bool) -> str:
         """Generate the maze of a level.
 
-        If the generator fails, the error is printed.
-
         Args:
             level_conf: Settings of the level: size and seed of the maze.
             random: Whether to use a random seed instead of the one in
                 ``level_conf``.
 
         Returns:
-            The result of the generator, or an empty string if it fails.
+            The result of the generator.
+
+        Raises:
+            MazeGenerationError: If the generator fails.
         """
         try:
+            seed = self.rng.randint(self.MIN_SEED, self.MAX_SEED)
             return MazeGenerator(
                 size=(level_conf.width, level_conf.height),
                 seed=(
                     level_conf.seed
                     if not random
-                    else self.rng.randint(self.MIN_SEED, self.MAX_SEED)
+                    else seed
                 ),
-            ).generate(level_conf.seed)
+            ).generate(seed)
         except Exception as err:
-            # TODO create specific exception
-            print(err, file=sys.stderr)
-            return ""
+            raise MazeGenerationError(
+                f"Can't generate the maze: {err!r}"
+            ) from err
 
     def get_highscore(self, game_config: GameConf) -> Highscore:
         """Return the highscore table of the game.
@@ -111,8 +117,7 @@ class GameLoad:
         """
         try:
             return self.hs_repo.get(game_config.highscore_filename)
-        except Exception as err:
-            # TODO create specific exception
+        except InvalidHighscoreError as err:
             print(err, file=sys.stderr)
             self.hs_repo.create_example(game_config.highscore_filename)
             return self.hs_repo.get(game_config.highscore_filename)

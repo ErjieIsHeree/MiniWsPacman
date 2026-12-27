@@ -75,8 +75,8 @@ class GameConf:
     def __post_init__(self) -> None:
         """Validate the game configuration invariants.
 
-        A level number of ``level_conf`` outside ``MIN_LEVELS`` and
-        ``MAX_LEVELS`` only prints a warning.
+        A level number of ``level_conf`` that is not between 1 and
+        ``levels`` only prints a warning.
 
         Raises:
             InvalidConfigError: If a key of ``level_conf`` is not a
@@ -88,7 +88,9 @@ class GameConf:
             try:
                 level = int(level_str)
             except ValueError as err:
-                raise InvalidConfigError("") from err
+                raise InvalidConfigError(
+                    f"level_conf: {level_str!r} is not a level number."
+                ) from err
             if not 1 <= level <= self.levels:
                 print(
                     f"[WARNING] level_conf: level {level} does not exist "

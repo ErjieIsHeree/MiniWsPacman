@@ -17,13 +17,17 @@ class HighscoreSaveError(Exception):
     """Raised when the highscore table can't be saved."""
 
 
+class MazeGenerationError(Exception):
+    """Raised when the maze generator fails."""
+
+
 # TODO ver donde guardar esto
 def check_max_min(
         name: str,
         value: int,
         min_value: int,
         max_value: int,
-        exception: type[Exception]
+        exception: type[InvalidConfigError | InvalidHighscoreError]
         ) -> None:
     """Check that a value is between its limits, both included.
 
@@ -35,8 +39,10 @@ def check_max_min(
         exception: Type of the exception raised if the check fails.
 
     Raises:
-        Exception: An instance of ``exception``, if ``value`` is out of
-            range.
+        InvalidConfigError: If ``value`` is out of range and it is the
+            given ``exception``.
+        InvalidHighscoreError: If ``value`` is out of range and it is the
+            given ``exception``.
     """
     if not min_value <= value <= max_value:
         raise exception(

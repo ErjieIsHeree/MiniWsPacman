@@ -7,6 +7,7 @@ from pacman.backend.domain.exceptions import (
     HighscoreSaveError,
     InvalidConfigError,
     InvalidHighscoreError,
+    MazeGenerationError,
 )
 from pacman.backend.domain.value_objects import GameConf, LevelConf
 
@@ -17,4 +18,5 @@ __all__: list[str] = [
     "InvalidConfigError",
     "InvalidHighscoreError",
     "LevelConf",
+    "MazeGenerationError",
 ]
