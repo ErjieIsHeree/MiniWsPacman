@@ -24,6 +24,8 @@ class Game:
                  points_per_ghost: int = 200,
                  ghost_respawn: float = 5.0,
                  lives: int = 3,
+                 max_time: float = 90.0,
+                 score: int = 0,
                  seed: int = 42) -> None:
         """Create the first level."""
         self.points_per_pacgum = points_per_pacgum
@@ -32,7 +34,8 @@ class Game:
         self.power_time_left = 0.0        # > 0 while the effect is on
         self.rng = random.Random(seed)
         self.grid = load_maze(width, height, seed)
-        self.score = 0
+        self.score = score
+        self.time_left = max_time
         self.spawn = self._find_spawn()
         self.super_pacgums = self._corners()
         self.pacgums = place_pacgums(self.grid,
@@ -89,6 +92,7 @@ class Game:
 
     def update(self, dt: float) -> None:
         """Advance the game by dt seconds."""
+        self.time_left = max(0.0, self.time_left - dt)
         if self.power_time_left > 0:
             self.power_time_left -= dt
             if self.power_time_left < 0:
@@ -142,10 +146,14 @@ class Game:
         """Cheat: one more life."""
         self.lives += 1
 
+    def cheat_add_time(self) -> None:
+        """Cheat: 30 more seconds for this level."""
+        self.time_left += 30
+
     @property
     def game_over(self) -> bool:
-        """True when no lives are left."""
-        return self.lives <= 0
+        """True when no lives are left or the time is up."""
+        return self.lives <= 0 or self.time_left <= 0
 
     @property
     def powered(self) -> bool:

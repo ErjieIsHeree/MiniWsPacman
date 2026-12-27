@@ -8,8 +8,13 @@ from pacman.backend.domain.value_objects.game_conf import GameConf
 from pacman.frontend.renderer import (BLACK, GREEN, ORANGE, PURPLE, RED, SCARED,
                                       YELLOW, Renderer)
 
-TILE = 32
+MAX_TILE = 32            # cell size in pixels when the maze is small
+MIN_TILE = 16            # never smaller, or the sprites become unreadable
+MAX_WINDOW_W = 960      # keep the window inside the screen
+MAX_WINDOW_H = 700
 HUD_HEIGHT = 30
+FOOTER_HEIGHT = 30
+LEVEL_PAUSE = 2.0        # seconds showing LEVEL CLEAR! before the next level
 FRAME_TIME = 1 / 60
 
 KEY_ESC = 65307
@@ -17,7 +22,7 @@ KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 65361, 65362, 65363, 65364
 KEY_W, KEY_A, KEY_S, KEY_D = ord("w"), ord("a"), ord("s"), ord("d")
 KEY_C = ord("c")
 KEY_1, KEY_2, KEY_3 = ord("1"), ord("2"), ord("3")
-KEY_4, KEY_5 = ord("4"), ord("5")
+KEY_4, KEY_5, KEY_6 = ord("4"), ord("5"), ord("6")
 
 KEY_TO_DIR = {
     KEY_UP: "UP", KEY_W: "UP",
@@ -33,47 +38,91 @@ EVENT_CLOSE = 33
 class App:
     """Owns the window, the renderer and the main loop"""
     def __init__(self, conf: GameConf) -> None:
-        """Load the first level from the config and open the window."""
-        level = conf.level_conf.get("1", conf.level_conf_defaults)
-        self.game = Game(width=level.width,
-                         height=level.height,
-                         pacgum_count=level.pacgums,
-                         seed=level.seed,
-                         points_per_pacgum=conf.points_per_pacgum,
-                         points_per_super_pacgum=conf.points_per_super_pacgum,
-                         points_per_ghost=conf.points_per_ghost,
-                         lives=conf.lives)
+        """Open a window big enough for every level, then load level 1."""
+        self.conf = conf
+        levels = [self._level(n) for n in range(1, conf.levels + 1)]
+        max_w = max(lv.width for lv in levels)
+        max_h = max(lv.height for lv in levels)
+        bars = HUD_HEIGHT + FOOTER_HEIGHT
+        # biggest cell size that still fits the biggest level on screen
+        self.tile = min(MAX_TILE,
+                        MAX_WINDOW_W // max_w,
+                        (MAX_WINDOW_H - bars) // max_h)
+        self.tile = max(MIN_TILE, self.tile)
+
+        width = max_w * self.tile
+        maze_height = max_h * self.tile
+        height = HUD_HEIGHT + maze_height + FOOTER_HEIGHT
+        self.footer_y = HUD_HEIGHT + maze_height
         self.m = Mlx()
         self.mlx_ptr = self.m.mlx_init()
         if not self.mlx_ptr:
             raise RuntimeError("cannot connect to the display")
-
-        width = self.game.grid.width * TILE
-        height = self.game.grid.height * TILE + HUD_HEIGHT
         self.win = self.m.mlx_new_window(self.mlx_ptr, width, height,
                                          "Pac-Man")
         if not self.win:
             self.m.mlx_release(self.mlx_ptr)
             raise RuntimeError("cannot open the window")
-        self.renderer = Renderer(self.m, self.mlx_ptr, self.win, TILE,
+        self.renderer = Renderer(self.m, self.mlx_ptr, self.win, self.tile,
                                  HUD_HEIGHT)
+
+        # images made once, used by every level
+        self.pacman_imgs = {
+            name: self.renderer.make_pacman(self.tile - 8, name)
+            for name in ("UP", "DOWN", "LEFT", "RIGHT")
+        }
+        self.ghost_imgs = [self.renderer.make_ghost(self.tile - 8, color)
+                           for color in (RED, GREEN, PURPLE, ORANGE)]
+        self.scared_img = self.renderer.make_ghost(self.tile - 8, SCARED)
+        self.hud_bar = self.renderer.make_rect(width, HUD_HEIGHT, BLACK)
+        # covers the maze area when a smaller level replaces a bigger one
+        self.maze_clear = self.renderer.make_rect(width, maze_height, BLACK)
+
+        self.last_hud: list[str] = []
+        self.cheat_mode = False
+        self.won = False                 # ★ True after the last level
+        self.pause_left = 0.0            # ★ countdown before the next level
+
+        self.load_level(1, score=0, lives=conf.lives)        # ★
+        self.last = time.monotonic()
+
+    # ---------- levels ----------
+    def _level(self, n: int) -> Any:
+        """Return the config of level n (or the defaults if it is missing)."""
+        return self.conf.level_conf.get(str(n), self.conf.level_conf_defaults)
+
+    def load_level(self, n: int, score: int, lives: int) -> None:
+        """Start level n, keeping the score and the lives."""
+        level = self._level(n)
+        self.level_num = n
+        self.game = Game(width=level.width,
+                         height=level.height,
+                         pacgum_count=level.pacgums,
+                         seed=level.seed,
+                         points_per_pacgum=self.conf.points_per_pacgum,
+                         points_per_super_pacgum=self.conf.points_per_super_pacgum,
+                         points_per_ghost=self.conf.points_per_ghost,
+                         lives=lives,
+                         score=score,
+                         max_time=level.max_time)
         self.renderer.build_background(self.game.grid,
                                        self.game.pacgums,
                                        self.game.super_pacgums)
         # dots currently drawn on the background (to erase the eaten ones)
         self.drawn = self.game.pacgums | self.game.super_pacgums
-        self.pacman_imgs = {
-            name: self.renderer.make_pacman(TILE - 8, name)
-            for name in ("UP", "DOWN", "LEFT", "RIGHT")
-        }
-        self.ghost_imgs = [self.renderer.make_ghost(TILE - 8, color)
-                           for color in (RED, GREEN, PURPLE, ORANGE)]
-        self.scared_img = self.renderer.make_ghost(TILE - 8, SCARED)
-        self.cheat_mode = False
-        self.hud_bar = self.renderer.make_rect(width, HUD_HEIGHT, BLACK)
-        self.last_hud: list[str] = []
-        self.last = time.monotonic()
+        self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                       self.maze_clear, 0, HUD_HEIGHT)
+        self.pause_left = LEVEL_PAUSE
 
+    def next_level(self) -> None:
+        """Go to the next level, or win after the last one."""
+        if self.level_num >= self.conf.levels:
+            self.won = True
+        else:
+            self.load_level(self.level_num + 1,
+                            self.game.score, self.game.lives)
+
+    
     def on_key(self, keycode: int, param: Any) -> None:
         """ESC quits, arrows/WASD move, C toggles cheat mode."""
         if keycode == KEY_ESC:
@@ -97,6 +146,8 @@ class App:
             self.game.cheat_add_life()
         elif keycode == KEY_5:
             self.game.fast = not self.game.fast
+        elif keycode == KEY_6:
+            self.game.cheat_add_time()
 
     def on_close(self, param: Any) -> None:
         """windows close button quits"""
@@ -111,6 +162,10 @@ class App:
         # game rules: move Pac-Man, eat, count down the power effect
         if not self.game.level_cleared and not self.game.game_over:
             self.game.update(dt)
+        elif self.game.level_cleared and not self.won:          # ★
+            self.pause_left -= dt
+            if self.pause_left <= 0:
+                self.next_level()
 
         # erase the dots the game says are gone
         left = self.game.pacgums | self.game.super_pacgums
@@ -137,25 +192,34 @@ class App:
             cheats.append("FRZ")
         if self.cheat_mode and self.game.fast:
             cheats.append("FAST")
-        hud = [f"SCORE: {self.game.score}",
+        top = [f"SCORE: {self.game.score}",
                f"LIVES: {self.game.lives}",
-               " ".join(cheats)]
+               f"LEVEL: {self.level_num}"]
+        bottom = [f"TIME: {int(self.game.time_left)}",
+                  " ".join(cheats)]
+        hud = top + bottom
         if hud != self.last_hud:
             self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
                                            self.hud_bar, 0, 0)
-            for i, text in enumerate(hud):
+            self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                           self.hud_bar, 0, self.footer_y)
+            for i, text in enumerate(top):
                 self.renderer.draw_text(10 + i * 150, 8, text)
+            for i, text in enumerate(bottom):
+                self.renderer.draw_text(10 + i * 150, self.footer_y + 8,
+                                        text)
             self.last_hud = hud
 
         # messages in the middle of the maze
-        w = self.game.grid.width * TILE
-        h = self.game.grid.height * TILE
-        if self.game.level_cleared:
-            self.renderer.draw_text(w // 2 - 36, HUD_HEIGHT + h // 2,
-                                    "LEVEL CLEAR!", YELLOW)
+        w = self.game.grid.width * self.tile
+        h = self.game.grid.height * self.tile
+        y = HUD_HEIGHT + h // 2 - 7
+        if self.won:                                            # ★
+            self.renderer.draw_text(w // 2 - 40, y, "YOU WIN!", YELLOW)
+        elif self.game.level_cleared:
+            self.renderer.draw_text(w // 2 - 60, y, "LEVEL CLEAR!", YELLOW)
         if self.game.game_over:
-            self.renderer.draw_text(w // 2 - 27, HUD_HEIGHT + h // 2,
-                                    "GAME OVER", RED)
+            self.renderer.draw_text(w // 2 - 45, y, "GAME OVER", RED)
 
         spent = time.monotonic() - now    # Time spent on this frame so far
         if spent < FRAME_TIME:   # Frame finished early: sleep the rest to keep about 60 fps
