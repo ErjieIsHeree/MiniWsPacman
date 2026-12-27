@@ -20,6 +20,17 @@ class GameConf:
         MIN_POINTS_PER_SUPER_PACGUM: Smallest score for eating a
             super-pacgum.
         MIN_POINTS_PER_GHOST: Smallest score for eating a ghost.
+        MAX_LEVELS: Biggest number of levels a game can have.
+        MAX_POINTS_PER_PACGUM: Biggest score for eating a pacgum.
+        MAX_POINTS_PER_SUPER_PACGUM: Biggest score for eating a
+            super-pacgum.
+        MAX_POINTS_PER_GHOST: Biggest score for eating a ghost.
+        MAX_LIVES: Biggest number of lives the player can start with.
+        MIN_LIVES: Smallest number of lives the player can start with.
+        HIGHSCORES_FILENAME_MIN_LENGHT: Fewest characters allowed in
+            ``highscore_filename``.
+        HIGHSCORES_FILENAME_MAX_LENGHT: Most characters allowed in
+            ``highscore_filename``.
         highscore_filename: Name of the file that stores the highscores.
         level_conf_defaults: Level settings used when a level has no
             specific entry in ``level_conf``.
@@ -64,9 +75,13 @@ class GameConf:
     def __post_init__(self) -> None:
         """Validate the game configuration invariants.
 
+        A level number of ``level_conf`` outside ``MIN_LEVELS`` and
+        ``MAX_LEVELS`` only prints a warning.
+
         Raises:
-            InvalidConfigError: If there are fewer than 10 levels or any
-                score per item is negative.
+            InvalidConfigError: If a key of ``level_conf`` is not a
+                number, or if the lives, the length of the file name, the
+                levels or any score per item are out of their limits.
         """
 
         for level_str in self.level_conf:
@@ -74,7 +89,7 @@ class GameConf:
                 level = int(level_str)
             except ValueError as err:
                 raise InvalidConfigError("") from err
-            if not self.MIN_LEVELS <= level <= self.MAX_LEVELS:
+            if not 1 <= level <= self.levels:
                 print(
                     f"[WARNING] level_conf: level {level} does not exist "
                     f"(valid levels: 1 to {self.levels}). Its settings will "

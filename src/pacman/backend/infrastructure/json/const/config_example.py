@@ -1,4 +1,4 @@
-"""Example configuration file, written by ``create``."""
+"""Example configuration file, written by ``create_example``."""
 
 CONFIG_EXAMPLE = """# Example configuration for pac-man.py
 #

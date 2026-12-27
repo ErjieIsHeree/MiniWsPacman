@@ -10,6 +10,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "mazegenerator",
+    "mlx",
     "pydantic",
 ]
 
@@ -48,6 +49,7 @@ layers = [
 
 [tool.uv.sources]
 mazegenerator = { path = "modules/mazegenerator-2.1.0-py3-none-any.whl" }
+mlx = { path = "modules/mlx/ubuntu/mlx-2.2-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

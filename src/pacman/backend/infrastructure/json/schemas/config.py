@@ -2,7 +2,7 @@
 
 Every field is optional: ``None`` means "not given (or dropped because
 it was invalid)", so the domain default is used. Default values and
-game rules live only in the domain, never here.
+limits are defined in the domain: here they are only read.
 """
 
 from typing import ClassVar
@@ -13,7 +13,16 @@ from pacman.backend.domain.value_objects import GameConf, LevelConf
 
 
 class LevelConfigEntrySchema(BaseModel):
-    """Settings of one level, as written in the configuration file."""
+    """Settings of one level, as written in the configuration file.
+
+    Attributes:
+        model_config: Pydantic settings. Types are not converted.
+        width: Maze width, in cells.
+        height: Maze height, in cells.
+        pacgums: Number of pacgums placed in the maze.
+        max_time: Time limit of the level, in seconds.
+        seed: Seed used to generate the maze.
+    """
 
     model_config: ClassVar[ConfigDict] = ConfigDict(strict=True)
 
@@ -45,7 +54,20 @@ class LevelConfigEntrySchema(BaseModel):
 
 
 class ConfigEntrySchema(BaseModel):
-    """Whole configuration file, as written by the user."""
+    """Whole configuration file, as written by the user.
+
+    Attributes:
+        model_config: Pydantic settings. Types are not converted.
+        highscore_filename: Name of the file that stores the highscores.
+        levels: Total number of levels in the game.
+        lives: Number of lives the player starts with.
+        points_per_pacgum: Score earned by eating a pacgum.
+        points_per_super_pacgum: Score earned by eating a super-pacgum.
+        points_per_ghost: Score earned by eating an edible ghost.
+        level_conf_defaults: Settings of the levels without their own
+            entry in ``level_conf``.
+        level_conf: Level settings by level number, as a string key.
+    """
 
     model_config: ClassVar[ConfigDict] = ConfigDict(strict=True)
 

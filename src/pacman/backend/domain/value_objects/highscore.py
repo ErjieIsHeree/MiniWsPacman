@@ -13,9 +13,19 @@ from pacman.backend.domain.exceptions import (
 class Highscore:
     """Table of the best scores of the game.
 
+    Immutable: use ``create_add()`` to get a new table with one more
+    score.
+
     Attributes:
         highscores: Pairs of player name and score, in no particular
             order. Use ``ordered()`` to get them from best to worst.
+        MAX_HS_QTY: Most scores the table can have.
+        NAME_MAX_LENGHT: Most characters a player name can have.
+        MIN_HS_QTY: Fewest scores the table can have.
+        NAME_REGEX: Pattern of a valid name. Not used yet.
+        NAME_MIN_LENGHT: Fewest characters a player name can have.
+        MAX_POINTS: Biggest score allowed.
+        MIN_POINTS: Smallest score allowed.
     """
 
     highscores: tuple[tuple[str, int], ...] = ()
@@ -38,7 +48,8 @@ class Highscore:
         Raises:
             InvalidHighscoreError: If the table has more than 10 entries,
                 a name has more than 10 characters or characters other
-                than letters, digits and spaces, or a score is negative.
+                than letters, digits and spaces, or a score is out of its
+                limits.
         """
         check_max_min(
             "Highscores quantity",

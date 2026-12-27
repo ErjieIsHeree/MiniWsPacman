@@ -1,6 +1,8 @@
 """Shape of the JSON highscore file.
 
-Only the types are checked here: game rules live in the domain.
+The types and limits of each entry are checked here. The limits are
+defined in the domain, which also checks the characters of the names and
+the size of the table.
 """
 
 from typing import ClassVar
@@ -11,7 +13,13 @@ from pacman.backend.domain.value_objects.highscore import Highscore
 
 
 class HighscoreEntrySchema(BaseModel):
-    """One entry of the highscore file, as stored on disk."""
+    """One entry of the highscore file, as stored on disk.
+
+    Attributes:
+        model_config: Pydantic settings. Types are not converted.
+        name: Name of the player.
+        score: Score reached by the player.
+    """
 
     model_config: ClassVar[ConfigDict] = ConfigDict(strict=True)
     name: str = Field(

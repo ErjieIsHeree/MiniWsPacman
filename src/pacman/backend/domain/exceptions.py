@@ -25,15 +25,18 @@ def check_max_min(
         max_value: int,
         exception: type[Exception]
         ) -> None:
-    """Check that a configuration value reaches its minimum.
+    """Check that a value is between its limits, both included.
 
     Args:
         name: Name of the value, shown in the error message.
         value: Value to check.
         min_value: Smallest allowed value.
+        max_value: Biggest allowed value.
+        exception: Type of the exception raised if the check fails.
 
     Raises:
-        InvalidConfigError: If ``value`` is under ``min_value``.
+        Exception: An instance of ``exception``, if ``value`` is out of
+            range.
     """
     if not min_value <= value <= max_value:
         raise exception(

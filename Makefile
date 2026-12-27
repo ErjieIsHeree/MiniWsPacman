@@ -10,7 +10,7 @@ uvr:
 	uv run $(MAIN) $(CONFIG)
 
 run:
-	python3 $(MAIN) $(CONFIG)
+	uv run $(MAIN) $(CONFIG)
 
 debug: 
 	python3 -m pdb $(MAIN) $(CONFIG)

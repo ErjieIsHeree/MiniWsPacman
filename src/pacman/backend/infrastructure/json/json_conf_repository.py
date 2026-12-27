@@ -120,15 +120,20 @@ class JsonConfRepository(ConfRepository):
     def get(self, file_path: str) -> GameConf:
         """Return the game configuration stored in a JSON file.
 
-        Lines starting with ``#`` are ignored. Every missing, invalid or
-        rule-breaking value is reported with a warning and replaced by
-        its default, so this never fails.
+        Lines starting with ``#`` are ignored. Every missing or invalid
+        value is reported with a warning and replaced by its default. If
+        the file can't be read or the result breaks a game rule, the
+        whole default configuration is used.
 
         Args:
             file_path: Path of the file to read.
 
         Returns:
             The configuration of the whole game.
+
+        Raises:
+            InvalidConfigError: If the default configuration itself
+                breaks a game rule.
         """
         # Get text from json
         try:

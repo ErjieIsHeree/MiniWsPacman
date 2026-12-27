@@ -12,6 +12,16 @@ class LevelConf:
     Immutable: build a new instance to change any value.
 
     Attributes:
+        MAX_WIDTH: Biggest maze width, in cells.
+        MIN_WIDTH: Smallest maze width, in cells.
+        MAX_HEIGHT: Biggest maze height, in cells.
+        MIN_HEIGHT: Smallest maze height, in cells.
+        MIN_PACGUMS: Fewest pacgums a level can have.
+        MAX_PACGUMS: Most pacgums a level can have.
+        MAX_MAX_TIME: Longest time limit, in seconds.
+        MIN_MAX_TIME: Shortest time limit, in seconds.
+        MAX_SEED: Biggest seed allowed.
+        MIN_SEED: Smallest seed allowed.
         width: Maze width, in cells.
         height: Maze height, in cells.
         pacgums: Number of pacgums placed in the maze.
@@ -42,7 +52,9 @@ class LevelConf:
     def __post_init__(self) -> None:
         """Validate the level invariants.
 
-        No checks yet: the limits are still to be defined.
+        Raises:
+            InvalidConfigError: If the width, height, pacgums, time limit
+                or seed are out of their limits.
         """
         check_max_min(
             "Width",

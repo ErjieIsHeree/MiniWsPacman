@@ -27,11 +27,15 @@ class ConfRepository(ABC):
         """Return the game configuration stored in a file.
 
         Missing or invalid values are replaced by their defaults, with a
-        warning, so this never fails.
+        warning.
 
         Args:
             file_path: Path of the file to read.
 
         Returns:
             The configuration of the whole game.
+
+        Raises:
+            InvalidConfigError: If the default configuration itself
+                breaks a game rule.
         """
