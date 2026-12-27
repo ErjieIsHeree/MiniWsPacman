@@ -36,6 +36,7 @@ class Game:
         self.grid = load_maze(width, height, seed)
         self.score = score
         self.time_left = max_time
+        self.elapsed = 0.0
         self.spawn = self._find_spawn()
         self.super_pacgums = self._corners()
         self.pacgums = place_pacgums(self.grid,
@@ -93,6 +94,7 @@ class Game:
     def update(self, dt: float) -> None:
         """Advance the game by dt seconds."""
         self.time_left = max(0.0, self.time_left - dt)
+        self.elapsed += dt 
         if self.power_time_left > 0:
             self.power_time_left -= dt
             if self.power_time_left < 0:

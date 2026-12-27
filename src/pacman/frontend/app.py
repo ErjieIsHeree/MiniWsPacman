@@ -5,7 +5,7 @@ from typing import Any
 from mlx import Mlx
 from pacman.frontend.game import Game
 from pacman.backend.domain.value_objects.game_conf import GameConf
-from pacman.frontend.renderer import (BLACK, GREEN, ORANGE, PURPLE, RED, SCARED,
+from pacman.frontend.renderer import (DARK, BLACK, GREEN, ORANGE, PURPLE, RED, SCARED,
                                       YELLOW, Renderer)
 
 MAX_TILE = 32            # cell size in pixels when the maze is small
@@ -14,9 +14,11 @@ MAX_WINDOW_W = 960      # keep the window inside the screen
 MAX_WINDOW_H = 700
 HUD_HEIGHT = 30
 FOOTER_HEIGHT = 30
-LEVEL_PAUSE = 2.0        # seconds showing LEVEL CLEAR! before the next level
+PLAYING, RESULT = "PLAYING", "RESULT"
+PANEL_W, PANEL_H = 300, 240
 FRAME_TIME = 1 / 60
 
+KEY_ENTER = 65293
 KEY_ESC = 65307
 KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN = 65361, 65362, 65363, 65364
 KEY_W, KEY_A, KEY_S, KEY_D = ord("w"), ord("a"), ord("s"), ord("d")
@@ -52,6 +54,8 @@ class App:
 
         width = max_w * self.tile
         maze_height = max_h * self.tile
+        self.win_w = width
+        self.maze_h = maze_height
         height = HUD_HEIGHT + maze_height + FOOTER_HEIGHT
         self.footer_y = HUD_HEIGHT + maze_height
         self.m = Mlx()
@@ -80,9 +84,12 @@ class App:
 
         self.last_hud: list[str] = []
         self.cheat_mode = False
-        self.won = False                 # ★ True after the last level
-        self.pause_left = 0.0            # ★ countdown before the next level
-
+        self.state = PLAYING
+        self.result_title = ""
+        self.menu_items: list[str] = []
+        self.selected = 0
+        self.shown: int | None = None      # which item was drawn last time
+        self.panel = self.renderer.make_rect(PANEL_W, PANEL_H, DARK)
         self.load_level(1, score=0, lives=conf.lives)        # ★
         self.last = time.monotonic()
 
@@ -112,27 +119,84 @@ class App:
         self.drawn = self.game.pacgums | self.game.super_pacgums
         self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
                                        self.maze_clear, 0, HUD_HEIGHT)
-        self.pause_left = LEVEL_PAUSE
+        self.state = PLAYING
+        self.last_hud = []          # force the HUD to be redrawn
 
-    def next_level(self) -> None:
-        """Go to the next level, or win after the last one."""
-        if self.level_num >= self.conf.levels:
-            self.won = True
+    def open_result(self) -> None:
+        """Switch to the result screen: title and buttons depend on the end."""
+        if self.game.game_over:
+            self.result_title = "GAME OVER"
+            self.menu_items = ["RANKING", "MAIN MENU"]
+        elif self.level_num >= self.conf.levels:
+            self.result_title = "YOU WIN!"
+            self.menu_items = ["RANKING", "MAIN MENU"]
         else:
-            self.load_level(self.level_num + 1,
-                            self.game.score, self.game.lives)
+            self.result_title = "LEVEL CLEAR!"
+            self.menu_items = ["NEXT LEVEL", "RANKING", "MAIN MENU"]
+        self.selected = 0
+        self.shown = None
+        self.state = RESULT
+        # clear the maze and both HUD bars, the panel is drawn on black
+        self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                       self.maze_clear, 0, HUD_HEIGHT)
+        self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                       self.hud_bar, 0, 0)
+        self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                       self.hud_bar, 0, self.footer_y)
 
-    
+    def result_frame(self) -> None:
+        """Draw the result panel, only when the selection changed."""
+        if self.shown == self.selected:
+            return
+        x = (self.win_w - PANEL_W) // 2
+        y = HUD_HEIGHT + (self.maze_h - PANEL_H) // 2
+        self.m.mlx_put_image_to_window(self.mlx_ptr, self.win,
+                                       self.panel, x, y)
+        g = self.game
+        self.renderer.draw_text(x + 20, y + 20, self.result_title, YELLOW)
+        self.renderer.draw_text(x + 20, y + 60, f"SCORE  {g.score}")
+        self.renderer.draw_text(x + 20, y + 85, f"TIME   {int(g.elapsed)} s")
+        self.renderer.draw_text(x + 20, y + 110, f"LIVES  {g.lives}")
+        for i, item in enumerate(self.menu_items):
+            if i == self.selected:
+                self.renderer.draw_text(x + 20, y + 150 + i * 25,
+                                        "> " + item, YELLOW)
+            else:
+                self.renderer.draw_text(x + 20, y + 150 + i * 25,
+                                        "  " + item)
+        self.shown = self.selected
+
     def on_key(self, keycode: int, param: Any) -> None:
-        """ESC quits, arrows/WASD move, C toggles cheat mode."""
+        """ESC quits; other keys depend on the current state."""
         if keycode == KEY_ESC:
             self.m.mlx_loop_exit(self.mlx_ptr)
+        elif self.state == RESULT:
+            self.on_result_key(keycode)
         elif keycode in KEY_TO_DIR:
             self.game.set_direction(KEY_TO_DIR[keycode])
         elif keycode == KEY_C:
             self.cheat_mode = not self.cheat_mode
         elif self.cheat_mode:
             self.on_cheat_key(keycode)
+
+    def on_result_key(self, keycode: int) -> None:
+        """Up/down choose a button, Enter presses it."""
+        n = len(self.menu_items)
+        if keycode in (KEY_UP, KEY_W):
+            self.selected = (self.selected - 1) % n
+        elif keycode in (KEY_DOWN, KEY_S):
+            self.selected = (self.selected + 1) % n
+        elif keycode == KEY_ENTER:
+            self.choose(self.menu_items[self.selected])
+
+    def choose(self, item: str) -> None:
+        """Do what the chosen button says."""
+        if item == "NEXT LEVEL":
+            self.load_level(self.level_num + 1,
+                            self.game.score, self.game.lives)
+        else:
+            # TODO: open the ranking / main menu of the team lead
+            self.m.mlx_loop_exit(self.mlx_ptr)
 
     def on_cheat_key(self, keycode: int) -> None:
         """Cheat keys, only active in cheat mode."""
@@ -159,14 +223,21 @@ class App:
         dt = min(now - self.last, 0.1)   # Time elapsed since the previous frame
         self.last = now   # Remember this frame's time for the next frame
 
-        # game rules: move Pac-Man, eat, count down the power effect
-        if not self.game.level_cleared and not self.game.game_over:
-            self.game.update(dt)
-        elif self.game.level_cleared and not self.won:          # ★
-            self.pause_left -= dt
-            if self.pause_left <= 0:
-                self.next_level()
+        if self.state == PLAYING:
+            self.play_frame(dt)
+        else:
+            self.result_frame()
 
+        spent = time.monotonic() - now
+        if spent < FRAME_TIME:
+            time.sleep(FRAME_TIME - spent)
+
+    def play_frame(self, dt: float) -> None:
+        """Update the game and draw the maze, the characters and the HUD."""
+        self.game.update(dt)
+        if self.game.level_cleared or self.game.game_over:
+            self.open_result()
+            return
         # erase the dots the game says are gone
         left = self.game.pacgums | self.game.super_pacgums
         eaten = self.drawn - left
@@ -174,8 +245,8 @@ class App:
             self.renderer.erase_dot(gx, gy)
         self.drawn -= eaten
 
-        self.renderer.draw_background()  # Draw the maze and pacgums; this also covers the previous frame
-        # draw Pac-Man where the game says it is
+        # maze, Pac-Man, ghosts
+        self.renderer.draw_background()
         p = self.game.pacman
         self.renderer.draw_sprite(self.pacman_imgs[p.facing], p.x, p.y)
         for ghost, img in zip(self.game.ghosts, self.ghost_imgs):
@@ -185,6 +256,7 @@ class App:
                 img = self.scared_img
             self.renderer.draw_sprite(img, ghost.x, ghost.y)
 
+        # HUD: score/lives/level on top, time/cheats at the bottom
         cheats = ["CHEAT"] if self.cheat_mode else []
         if self.cheat_mode and self.game.invincible:
             cheats.append("INV")
@@ -209,21 +281,6 @@ class App:
                 self.renderer.draw_text(10 + i * 150, self.footer_y + 8,
                                         text)
             self.last_hud = hud
-
-        # messages in the middle of the maze
-        w = self.game.grid.width * self.tile
-        h = self.game.grid.height * self.tile
-        y = HUD_HEIGHT + h // 2 - 7
-        if self.won:                                            # ★
-            self.renderer.draw_text(w // 2 - 40, y, "YOU WIN!", YELLOW)
-        elif self.game.level_cleared:
-            self.renderer.draw_text(w // 2 - 60, y, "LEVEL CLEAR!", YELLOW)
-        if self.game.game_over:
-            self.renderer.draw_text(w // 2 - 45, y, "GAME OVER", RED)
-
-        spent = time.monotonic() - now    # Time spent on this frame so far
-        if spent < FRAME_TIME:   # Frame finished early: sleep the rest to keep about 60 fps
-            time.sleep(FRAME_TIME - spent)
 
     def run(self) -> None:
         """Register the hooks and run the main loop until the user quits."""
